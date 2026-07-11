@@ -1,0 +1,59 @@
+{
+  "version": 10,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 23,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "default",
+      "displayName": "Default config",
+      "description": "Default build using Ninja generator",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/"
+    },
+    {
+      "name": "oop-dbg-cfg",
+      "inherits": "default",
+      "displayName": "OOP Debug Config",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/oop-dbg/",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE" : "Debug"
+      }
+    },
+    {
+      "name": "oop-rel-cfg",
+      "inherits": "default",
+      "displayName": "OOP Release Config",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/oop-rel/",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE" : "Release"
+      }
+    },
+    {
+      "name": "dod-dbg-cfg",
+      "inherits": "default",
+      "displayName": "DOD Debug Config",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/dod-dbg",
+      "cacheVariables": {
+        "DOD_ON" : "ON",
+        "CMAKE_BUILD_TYPE" : "Debug"
+      }
+    },
+    {
+      "name": "dod-rel-cfg",
+      "inherits": "default",
+      "displayName": "DOD Release Config",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/dod-rel",
+      "cacheVariables": {
+        "DOD_ON" : "ON",
+        "CMAKE_BUILD_TYPE" : "Release"
+      }
+    }
+  ]
+}
