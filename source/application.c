@@ -1,5 +1,6 @@
-#include "external/sokol_gfx.h"
+#define SOKOL_IMPL
 #include "external/sokol_app.h"
+#include "external/sokol_gfx.h"
 #include "external/sokol_time.h"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -17,13 +18,14 @@ const int SAMPLE_COUNT = 4;
 sg_draw_state draw_state;
 
 static sprite_data_t* sprite_data;
-static uint64_t time;
+static uint64_t laptime;
 
 typedef struct {
     float aspect;
 } vs_params_t;
 
 void init(void) {
+#ifdef _MSC_VER
     sg_setup(&(sg_desc){
         .mtl_device = sapp_metal_get_device(),
         .mtl_renderpass_descriptor_cb = sapp_metal_get_renderpass_descriptor,
@@ -33,8 +35,12 @@ void init(void) {
         .d3d11_render_target_view_cb = sapp_d3d11_get_render_target_view,
         .d3d11_depth_stencil_view_cb = sapp_d3d11_get_depth_stencil_view
     });
+#else
+    sg_setup(&(sg_desc){0});
+#endif
 
     /* empty, dynamic instance-data vertex buffer*/
+    //assert(sg_isvalid());
     sg_buffer instancebuf = sg_make_buffer(&(sg_buffer_desc){
         .size = kMaxSpriteCount * sizeof(sprite_data_t),
         .usage = SG_USAGE_STREAM
@@ -44,6 +50,7 @@ void init(void) {
     uint16_t indices[] = {
         0, 1, 2,  2, 1, 3,
     };
+    //assert(sg_isvalid());
     sg_buffer ibuf = sg_make_buffer(&(sg_buffer_desc){
         .type = SG_BUFFERTYPE_INDEXBUFFER,
         .size = sizeof(indices),
@@ -51,11 +58,23 @@ void init(void) {
     });
 
     /* create shader */
+    //assert(sg_isvalid());
     sg_shader shd = sg_make_shader(&(sg_shader_desc) {
         .vs.uniform_blocks[0] = {
-            .size = sizeof(vs_params_t)
+            .size = sizeof(vs_params_t),
+            .uniforms = {
+                [0] = {
+                    .name = "aspect",
+                    .type = SG_UNIFORMTYPE_FLOAT,
+                },
+            },
         },
-        .fs.images[0].type = SG_IMAGETYPE_2D,
+
+        .fs.images[0] = {
+            .name = "tex0",
+            .type = SG_IMAGETYPE_2D,
+        },
+
         .vs.source = vs_src,
         .fs.source = fs_src,
     });
@@ -63,6 +82,7 @@ void init(void) {
     /* create an image */
     int texX, texY, texN;
     uint8_t* texData = stbi_load("data/sprites.png", &texX, &texY, &texN, 4);
+    //assert(sg_isvalid());
     sg_image tex = sg_make_image(&(sg_image_desc){
         .width = texX,
         .height = texY,
@@ -75,30 +95,42 @@ void init(void) {
     stbi_image_free(texData);
 
     /* create pipeline object */
+    assert(sg_isvalid());
     sg_pipeline pip = sg_make_pipeline(&(sg_pipeline_desc){
-        .layout = {
-            .buffers[0].step_func = SG_VERTEXSTEP_PER_INSTANCE,
-            .attrs = {
-                [0] = { .sem_name = "POSSCALE", .format=SG_VERTEXFORMAT_FLOAT3 }, // instance pos + scale
-                [1] = { .sem_name = "COLORSPRITE", .format=SG_VERTEXFORMAT_FLOAT4 }, // instance color
+    .layout = {
+        .buffers[0].step_func = SG_VERTEXSTEP_PER_INSTANCE,
+        .attrs = {
+            [0] = {
+                .format = SG_VERTEXFORMAT_FLOAT3,   // posScale: x, y, scale
+            },
+            [1] = {
+                .format = SG_VERTEXFORMAT_FLOAT4,   // colorIndex: rgb + sprite index
             },
         },
-        .shader = shd,
-        .index_type = SG_INDEXTYPE_UINT16,
-        .depth_stencil = {
-            .depth_compare_func = SG_COMPAREFUNC_LESS_EQUAL,
-            .depth_write_enabled = true,
-        },
-        .rasterizer.cull_mode = SG_CULLMODE_NONE,
-        .rasterizer.sample_count = SAMPLE_COUNT,
-        .blend = {
-            .enabled = true,
-            .src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA,
-            .dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
-            .src_factor_alpha = SG_BLENDFACTOR_SRC_ALPHA,
-            .dst_factor_alpha = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
-        },
-    });
+    },
+
+    .shader = shd,
+
+    .index_type = SG_INDEXTYPE_UINT16,
+
+    .depth_stencil = {
+        .depth_compare_func = SG_COMPAREFUNC_LESS_EQUAL,
+        .depth_write_enabled = true,
+    },
+
+    .rasterizer = {
+        .cull_mode = SG_CULLMODE_NONE,
+        .sample_count = SAMPLE_COUNT,
+    },
+
+    .blend = {
+        .enabled = true,
+        .src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA,
+        .dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+        .src_factor_alpha = SG_BLENDFACTOR_SRC_ALPHA,
+        .dst_factor_alpha = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+    },
+});
 
     /* draw state struct with resource bindings */
     draw_state = (sg_draw_state) {
@@ -129,10 +161,10 @@ void frame(void) {
     const float h = (float) sapp_height();
     vs_params.aspect = w / h;
 
-    uint64_t dt = stm_laptime(&time);
+    uint64_t dt = stm_laptime(&laptime);
     
     uint64_t t0 = stm_now();
-    int sprite_count = game_update(sprite_data, stm_sec(time), (float)stm_sec(dt));
+    int sprite_count = game_update(sprite_data, stm_sec(laptime), (float)stm_sec(dt));
     uint64_t tdiff = stm_diff(stm_now(), t0);
     // print times that game update took (print only on frames that are powers of two, to not
     // spam the output)
@@ -273,5 +305,46 @@ const char* fs_src =
     "  return diffuse;\n"
     "}\n";
 #else
-#error Unknown graphics plaform
+const char* vs_src =
+    "#version 330 core\n"
+    "\n"
+    "uniform float aspect;\n"
+    "\n"
+    "layout(location = 0) in vec3 posScale;\n"
+    "layout(location = 1) in vec4 colorIndex;\n"
+    "\n"
+    "out vec3 v_color;\n"
+    "out vec2 v_uv;\n"
+    "\n"
+    "void main() {\n"
+    "    float x = float(gl_VertexID / 2);\n"
+    "    float y = float(gl_VertexID & 1);\n"
+    "\n"
+    "    gl_Position.x = posScale.x + (x - 0.5) * posScale.z;\n"
+    "    gl_Position.y = posScale.y + (y - 0.5) * posScale.z * aspect;\n"
+    "    gl_Position.z = 0.0;\n"
+    "    gl_Position.w = 1.0;\n"
+    "\n"
+    "    v_uv = vec2((x + colorIndex.w) / 8.0, 1.0 - y);\n"
+    "    v_color = colorIndex.rgb;\n"
+    "}\n";
+
+const char* fs_src =
+    "#version 330 core\n"
+    "\n"
+    "in vec3 v_color;\n"
+    "in vec2 v_uv;\n"
+    "\n"
+    "uniform sampler2D tex0;\n"
+    "\n"
+    "out vec4 fragColor;\n"
+    "\n"
+    "void main() {\n"
+    "    vec4 diffuse = texture(tex0, v_uv);\n"
+    "    float lum = dot(diffuse.rgb, vec3(0.333));\n"
+    "    diffuse.rgb = mix(diffuse.rgb, vec3(lum), 0.8);\n"
+    "    diffuse.rgb *= v_color;\n"
+    "    fragColor = diffuse;\n"
+    "}\n";
+//#error Unknown graphics plaform
 #endif
