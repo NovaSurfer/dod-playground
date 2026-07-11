@@ -79,7 +79,7 @@ struct Entities
     // arrays of data; the sizes of all of them are the same. EntityID (just an index)
     // is used to access data for any "object/entity". The "object" itself is nothing
     // more than just an index into these arrays.
-    
+
     // names of each object
     std::vector<std::string> m_Names;
     // data for all components
@@ -89,7 +89,7 @@ struct Entities
     std::vector<MoveComponent> m_Moves;
     // bit flags for every component, indicating whether this object "has it"
     std::vector<int> m_Flags;
-    
+
     void reserve(size_t n)
     {
         m_Names.reserve(n);
@@ -99,7 +99,7 @@ struct Entities
         m_Moves.reserve(n);
         m_Flags.reserve(n);
     }
-    
+
     EntityID AddEntity(const std::string&& name)
     {
         EntityID id = m_Names.size();
@@ -136,7 +136,7 @@ struct MoveSystem
     {
         boundsID = id;
     }
-    
+
     void UpdateSystem(double time, float deltaTime)
     {
         const WorldBoundsComponent& bounds = s_Objects.m_WorldBounds[boundsID];
@@ -146,11 +146,11 @@ struct MoveSystem
         {
             PositionComponent& pos = s_Objects.m_Positions[io];
             MoveComponent& move = s_Objects.m_Moves[io];
-            
+
             // update position based on movement velocity & delta time
             pos.x += move.velx * deltaTime;
             pos.y += move.vely * deltaTime;
-            
+
             // check against world bounds; put back onto bounds and mirror the velocity component to "bounce" back
             if (pos.x < bounds.xMin)
             {
@@ -189,7 +189,7 @@ struct AvoidanceSystem
     // things to be avoided: distances to them, and their IDs
     std::vector<float> avoidDistanceList;
     std::vector<EntityID> avoidList;
-    
+
     // objects that avoid: their IDs
     std::vector<EntityID> objectList;
 
@@ -198,19 +198,19 @@ struct AvoidanceSystem
         avoidList.emplace_back(id);
         avoidDistanceList.emplace_back(distance * distance);
     }
-    
+
     void AddObjectToSystem(EntityID id)
     {
         objectList.emplace_back(id);
     }
-    
+
     static float DistanceSq(const PositionComponent& a, const PositionComponent& b)
     {
         float dx = a.x - b.x;
         float dy = a.y - b.y;
         return dx * dx + dy * dy;
     }
-    
+
     void ResolveCollision(EntityID id, float deltaTime)
     {
         PositionComponent& pos = s_Objects.m_Positions[id];
@@ -219,12 +219,12 @@ struct AvoidanceSystem
         // flip velocity
         move.velx = -move.velx;
         move.vely = -move.vely;
-        
+
         // move us out of collision, by moving just a tiny bit more than we'd normally move during a frame
         pos.x += move.velx * deltaTime * 1.1f;
         pos.y += move.vely * deltaTime * 1.1f;
     }
-    
+
     void UpdateSystem(double time, float deltaTime)
     {
         // go through all the objects
@@ -239,12 +239,12 @@ struct AvoidanceSystem
                 float avDistance = avoidDistanceList[ia];
                 EntityID avoid = avoidList[ia];
                 const PositionComponent& avoidposition = s_Objects.m_Positions[avoid];
-                
+
                 // is our position closer to "thing to avoid" position than the avoid distance?
                 if (DistanceSq(myposition, avoidposition) < avDistance)
                 {
                     ResolveCollision(go, deltaTime);
-                    
+
                     // also make our sprite take the color of the thing we just bumped into
                     SpriteComponent& avoidSprite = s_Objects.m_Sprites[avoid];
                     SpriteComponent& mySprite = s_Objects.m_Sprites[go];
@@ -267,7 +267,7 @@ static AvoidanceSystem s_AvoidanceSystem;
 extern "C" void game_initialize(void)
 {
     s_Objects.reserve(1 + kObjectCount + kAvoidCount);
-    
+
     // create "world bounds" object
     WorldBoundsComponent bounds;
     {
@@ -280,7 +280,7 @@ extern "C" void game_initialize(void)
         s_Objects.m_Flags[go] |= Entities::kFlagWorldBounds;
         s_MoveSystem.SetBounds(go);
     }
-    
+
     // create regular objects that move
     for (auto i = 0; i < kObjectCount; ++i)
     {
@@ -312,7 +312,7 @@ extern "C" void game_initialize(void)
     for (auto i = 0; i < kAvoidCount; ++i)
     {
         EntityID go = s_Objects.AddEntity("toavoid");
-        
+
         // position it in small area near center of world bounds
         s_Objects.m_Positions[go].x = RandomFloat(bounds.xMin, bounds.xMax) * 0.2f;
         s_Objects.m_Positions[go].y = RandomFloat(bounds.yMin, bounds.yMax) * 0.2f;
@@ -325,7 +325,7 @@ extern "C" void game_initialize(void)
         s_Objects.m_Sprites[go].spriteIndex = 5;
         s_Objects.m_Sprites[go].scale = 2.0f;
         s_Objects.m_Flags[go] |= Entities::kFlagSprite;
-        
+
         // make it move, slowly
         s_Objects.m_Moves[go].Initialize(0.1f, 0.2f);
         s_Objects.m_Flags[go] |= Entities::kFlagMove;
@@ -345,7 +345,7 @@ extern "C" void game_destroy(void)
 extern "C" int game_update(sprite_data_t* data, double time, float deltaTime)
 {
     int objectCount = 0;
-    
+
     // update object systems
     s_MoveSystem.UpdateSystem(time, deltaTime);
     s_AvoidanceSystem.UpdateSystem(time, deltaTime);
