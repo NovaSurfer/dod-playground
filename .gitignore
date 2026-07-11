@@ -3,4 +3,7 @@ build/
 project.xcworkspace
 xcuserdata
 /data/sprites_full.png
+.idea
+cmake-build-debug
+cmake-build-release
 
