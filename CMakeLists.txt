@@ -6,8 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-if (LINUX)
 find_package(OpenGL REQUIRED)
+
+if (LINUX)
 find_package(X11 REQUIRED)
 endif ()
 
@@ -31,7 +32,6 @@ set(EXT_SRC
   ${EXT_DIR}/stb_image.h)
 
 if(WIN32 OR LINUX)
-    list(APPEND ${EXT_SRC} ${EXT_SRC}/sokol.c)
     add_compile_definitions(SOKOL_GLCORE33)
     #target_compile_definitions(${PROJECT_NAME} PRIVATE SOKOL_GLCORE33)
 elseif(APPLE)
@@ -41,11 +41,15 @@ endif()
 
 set(SOURCES ${SRC} ${EXT_SRC})
 
-add_executable(${PROJECT_NAME} ${SOURCES})
+if (NOT WIN32)
+   add_executable(${PROJECT_NAME} ${SOURCES})
+else()
+   add_executable(${PROJECT_NAME} WIN32 ${SOURCES})
+endif()
 
 if (MSVC)
     set(MSVC_COMPILE_OPTIONS "/Wall")
-    set(MSVC_COMPILE_DEBUG_OPTIONS ${MSVC_COMPILE_OPTIONS} "/ZI" "/Od")
+    set(MSVC_COMPILE_DEBUG_OPTIONS ${MSVC_COMPILE_OPTIONS} "/Zi" "/Od")
     set(MSVC_COMPILE_RELEASE_OPTIONS ${MSVC_COMPILE_OPTIONS} "/O2")
     target_compile_options(${PROJECT_NAME} PRIVATE "$<$<CONFIG:DEBUG>:${MSVC_COMPILE_DEBUG_OPTIONS}>")
     target_compile_options(${PROJECT_NAME} PRIVATE "$<$<CONFIG:RELEASE>:${MSVC_COMPILE_RELEASE_OPTIONS}>")
@@ -66,4 +70,8 @@ add_custom_target(copy_assets
 add_dependencies(${PROJECT_NAME} copy_assets)
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${SRC_DIR} ${EXT_DIR})
-target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL X11::X11)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL)
+if (LINUX)
+target_link_libraries(${PROJECT_NAME} PRIVATE X11::X11)
+endif()
