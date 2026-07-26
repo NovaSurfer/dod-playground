@@ -1,5 +1,6 @@
+
 {
-  "version": 10,
+  "version": 9,
   "cmakeMinimumRequired": {
     "major": 3,
     "minor": 23,
@@ -8,52 +9,53 @@
   "configurePresets": [
     {
       "name": "default",
-      "displayName": "Default config",
+      "hidden": true,
       "description": "Default build using Ninja generator",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/"
+      "generator": "Ninja Multi-Config"
     },
     {
-      "name": "oop-dbg-cfg",
+      "name": "oop-cfg",
       "inherits": "default",
-      "displayName": "OOP Debug Config",
-      "generator": "Ninja Multi-Config",
-      "binaryDir": "${sourceDir}/build/oop-dbg/",
+      "displayName": "OOP Config",
+      "binaryDir": "${sourceDir}/build/oop/",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE" : "Debug"
+        "DOD_ON" : "OFF"
       }
     },
-    {
-      "name": "oop-rel-cfg",
+	{
+      "name": "dod-cfg",
       "inherits": "default",
-      "displayName": "OOP Release Config",
-      "generator": "Ninja Multi-Config",
-      "binaryDir": "${sourceDir}/build/oop-rel/",
+      "displayName": "DOD Config",
+      "binaryDir": "${sourceDir}/build/dod/",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE" : "Release"
+        "DOD_ON" : "ON"
       }
+    }
+  ],
+  "buildPresets" : [
+    {
+      "name": "oop-debug",
+      "displayName": "OOP Debug",
+	    "configurePreset": "oop-cfg",
+	    "configuration": "Debug"
     },
     {
-      "name": "dod-dbg-cfg",
-      "inherits": "default",
-      "displayName": "DOD Debug Config",
-      "generator": "Ninja Multi-Config",
-      "binaryDir": "${sourceDir}/build/dod-dbg",
-      "cacheVariables": {
-        "DOD_ON" : "ON",
-        "CMAKE_BUILD_TYPE" : "Debug"
-      }
+      "name": "oop-release",
+      "displayName": "OOP Release",
+      "configurePreset": "oop-cfg",
+      "configuration": "Release"
     },
     {
-      "name": "dod-rel-cfg",
-      "inherits": "default",
-      "displayName": "DOD Release Config",
-      "generator": "Ninja Multi-Config",
-      "binaryDir": "${sourceDir}/build/dod-rel",
-      "cacheVariables": {
-        "DOD_ON" : "ON",
-        "CMAKE_BUILD_TYPE" : "Release"
-      }
+      "name": "dod-debug",
+	    "displayName": "DOD Debug",
+	    "configurePreset": "dod-cfg",
+	    "configuration": "Debug"
+    },
+	  {
+      "name": "dod-release",
+	    "displayName": "DOD Release",
+	    "configurePreset": "dod-cfg",
+	    "configuration": "Release"
     }
   ]
 }
