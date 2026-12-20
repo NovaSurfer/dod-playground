@@ -12,6 +12,9 @@ if (LINUX)
 find_package(X11 REQUIRED)
 endif ()
 
+set(SC_BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../scarecrow_base" CACHE PATH "Path to scarecrow_base library")
+add_subdirectory(${SC_BASE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/scarecrow_base)
+
 set(SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/source)
 set(EXT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/source/external)
 
@@ -20,7 +23,7 @@ set(SRC
   ${SRC_DIR}/game.h)
 
 if (DOD_ON)
-    list(APPEND SRC ${SRC_DIR}/game_dod.cpp)
+    list(APPEND SRC ${SRC_DIR}/game_dod_sc_ecs.cpp)
 else()
     list(APPEND SRC ${SRC_DIR}/game_oop.cpp)
 endif()
@@ -32,6 +35,7 @@ set(EXT_SRC
   ${EXT_DIR}/stb_image.h)
 
 if(WIN32 OR LINUX)
+    list(APPEND ${EXT_SRC} ${EXT_SRC}/sokol.c)
     add_compile_definitions(SOKOL_GLCORE33)
     #target_compile_definitions(${PROJECT_NAME} PRIVATE SOKOL_GLCORE33)
 elseif(APPLE)
@@ -71,7 +75,7 @@ add_dependencies(${PROJECT_NAME} copy_assets)
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${SRC_DIR} ${EXT_DIR})
 
-target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL)
+target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL sc::base)
 if (LINUX)
 target_link_libraries(${PROJECT_NAME} PRIVATE X11::X11)
 endif()
